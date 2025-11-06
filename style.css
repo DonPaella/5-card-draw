@@ -1,0 +1,126 @@
+/* ---------- BASE STYLES ---------- */
+@import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700&display=swap');
+
+body {
+  margin: 0;
+  font-family: 'Montserrat', sans-serif;
+  background: radial-gradient(circle at center, #064420, #032d14);
+  color: #fff;
+  overflow-x: hidden;
+}
+
+#game {
+  padding: 2rem;
+  text-align: center;
+  position: relative;
+}
+
+/* ---------- DECK ---------- */
+#deck {
+  position: fixed;
+  right: 20px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 80px;
+  height: 120px;
+  background: #222;
+  border-radius: 10px;
+  box-shadow: 0 0 15px #000;
+}
+
+/* ---------- HANDS ---------- */
+.hand {
+  margin: 2rem 0;
+}
+
+#dealer-hand {
+  margin-bottom: 4rem;
+}
+
+#player-hand {
+  position: fixed;
+  bottom: 2rem;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 100%;
+}
+
+/* ---------- CARDS ---------- */
+.card {
+  display: inline-block;
+  font-size: 48px;
+  padding: 20px;
+  margin: 10px;
+  border-radius: 12px;
+  background: #fff;
+  color: #000;
+  box-shadow: 0 0 12px rgba(0,0,0,0.7);
+  transition: transform 0.3s ease, border 0.3s ease;
+  cursor: pointer;
+  min-width: 80px;
+  min-height: 120px;
+  text-align: center;
+  line-height: 1.2;
+}
+
+/* Suit Colors */
+.card.heart { color: red; }
+.card.spade { color: black; }
+.card.diamond { color: blue; }
+.card.club { color: green; }
+
+/* Hover Animation */
+.card:hover {
+  transform: translateY(-20px);
+}
+
+/* Selected Card */
+.card.selected {
+  border: 4px solid red;
+}
+
+/* ---------- FLY-IN ANIMATION ---------- */
+.card.fly {
+  position: absolute;
+  top: 0;
+  left: 0;
+  font-size: 48px;
+  padding: 20px;
+  border-radius: 12px;
+  background: #fff;
+  color: #000;
+  box-shadow: 0 0 12px rgba(0,0,0,0.7);
+  transition: transform 0.8s ease;
+  z-index: 1000;
+}
+
+/* ---------- BUTTONS ---------- */
+#confirm-btn {
+  font-size: 1.5rem;
+  padding: 1rem 2rem;
+  margin-top: 20px;
+  background: #ffcc00;
+  color: #000;
+  border-radius: 10px;
+  animation: pulseYellow 2s infinite;
+  transition: transform 0.2s;
+  cursor: pointer;
+}
+
+#confirm-btn:hover {
+  transform: scale(1.05);
+}
+
+/* ---------- MESSAGE ---------- */
+#message {
+  font-size: 1.4rem;
+  margin-top: 2rem;
+  font-weight: bold;
+  text-shadow: 0 0 10px #fff;
+}
+
+/* ---------- PULSE ANIMATION ---------- */
+@keyframes pulseYellow {
+  0%, 100% { box-shadow: 0 0 15px 5px rgba(255, 204, 0, 0.6); }
+  50% { box-shadow: 0 0 35px 15px rgba(255, 204, 0, 1); }
+}
