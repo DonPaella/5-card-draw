@@ -6,10 +6,16 @@ let playerHand = [];
 let dealerHand = [];
 let selectedIndices = [];
 
+let wins = 0;
+let losses = 0;
+let pushes = 0;
+
 const playerCardsEl = document.getElementById('player-cards');
 const dealerCardsEl = document.getElementById('dealer-cards');
 const showdownBtn = document.getElementById('showdown-btn');
+const newDealBtn = document.getElementById('newdeal-btn');
 const messageEl = document.getElementById('message');
+const scoreboardEl = document.getElementById('scoreboard');
 
 const winOverlay = document.getElementById('win-overlay');
 const loseOverlay = document.getElementById('lose-overlay');
@@ -31,7 +37,7 @@ function drawCard() {
 }
 
 // -------------------- RENDER --------------------
-function renderCard(card, index, isPlayer = false) {
+function renderCard(card, index) {
   const suitClass = {
     '♥': 'heart',
     '♠': 'spade',
@@ -44,8 +50,12 @@ function renderCard(card, index, isPlayer = false) {
 }
 
 function renderHands(showDealer = false) {
-  playerCardsEl.innerHTML = playerHand.map((c, i) => renderCard(c, i, true)).join('');
+  playerCardsEl.innerHTML = playerHand.map((c, i) => renderCard(c, i)).join('');
   dealerCardsEl.innerHTML = showDealer ? dealerHand.map(c => renderCard(c)).join('') : '';
+}
+
+function updateScoreboard() {
+  scoreboardEl.textContent = `Wins: ${wins} | Losses: ${losses} | Pushes: ${pushes}`;
 }
 
 // -------------------- DEAL --------------------
@@ -75,6 +85,7 @@ function dealHands() {
   }
 }
 
+// -------------------- CARD SELECTION --------------------
 playerCardsEl.addEventListener('click', e => {
   const card = e.target.closest('.card');
   if (!card) return;
@@ -87,13 +98,24 @@ playerCardsEl.addEventListener('click', e => {
   renderHands(false);
 });
 
+// -------------------- REDRAW ON ENTER --------------------
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter') {
+    if (selectedIndices.length === 0) {
+      messageEl.textContent = 'No cards selected to redraw.';
+      return;
+    }
+    selectedIndices.forEach(i => {
+      playerHand[i] = drawCard();
+    });
+    selectedIndices = [];
+    renderHands(false);
+    messageEl.textContent = 'Cards redrawn. Select again or go to SHOWDOWN.';
+  }
+});
+
 // -------------------- SHOWDOWN --------------------
 showdownBtn.addEventListener('click', () => {
-  // Redraw selected cards for player
-  selectedIndices.forEach(i => {
-    playerHand[i] = drawCard();
-  });
-
   // Dealer redraw optimally
   dealerHand = dealerOptimalRedraw(dealerHand);
 
@@ -102,9 +124,23 @@ showdownBtn.addEventListener('click', () => {
   const result = compareHands(playerHand, dealerHand);
   messageEl.textContent = result.text;
 
-  if (result.outcome === 'win') showOverlay(winOverlay);
-  else if (result.outcome === 'lose') showOverlay(loseOverlay);
-  else showOverlay(pushOverlay);
+  if (result.outcome === 'win') {
+    wins++;
+    showOverlay(winOverlay);
+  } else if (result.outcome === 'lose') {
+    losses++;
+    showOverlay(loseOverlay);
+  } else {
+    pushes++;
+    showOverlay(pushOverlay);
+  }
+
+  updateScoreboard();
+});
+
+// -------------------- NEW DEAL --------------------
+newDealBtn.addEventListener('click', () => {
+  dealHands();
 });
 
 // -------------------- OVERLAYS --------------------
@@ -127,7 +163,7 @@ function dealerOptimalRedraw(original) {
     for (let sim = 0; sim < 100; sim++) {
       const simHand = [...keep];
       const tempDeck = [...deck];
-      while (simHand.length < 5) simHand.push(tempDeck.pop());
+      while (simHand.length < 5 && tempDeck.length > 0) simHand.push(tempDeck.pop());
       totalRank += evaluateHand(simHand).rank;
     }
     const avgRank = totalRank / 100;
@@ -175,3 +211,4 @@ function compareHands(p1, p2) {
 
 // -------------------- INIT --------------------
 dealHands();
+updateScoreboard();
