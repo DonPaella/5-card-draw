@@ -8,9 +8,12 @@ let selectedIndices = [];
 
 const playerCardsEl = document.getElementById('player-cards');
 const dealerCardsEl = document.getElementById('dealer-cards');
-const confirmBtn = document.getElementById('confirm-btn');
+const showdownBtn = document.getElementById('showdown-btn');
 const messageEl = document.getElementById('message');
-const deckEl = document.getElementById('deck');
+
+const winOverlay = document.getElementById('win-overlay');
+const loseOverlay = document.getElementById('lose-overlay');
+const pushOverlay = document.getElementById('push-overlay');
 
 // -------------------- DECK --------------------
 function createDeck() {
@@ -40,29 +43,12 @@ function renderCard(card, index, isPlayer = false) {
   return `<div class="card ${suitClass} ${selected}" data-index="${index}">${card.value}${card.suit}</div>`;
 }
 
-function renderHands() {
+function renderHands(showDealer = false) {
   playerCardsEl.innerHTML = playerHand.map((c, i) => renderCard(c, i, true)).join('');
-  dealerCardsEl.innerHTML = dealerHand.map(c => renderCard(c)).join('');
+  dealerCardsEl.innerHTML = showDealer ? dealerHand.map(c => renderCard(c)).join('') : '';
 }
 
-// -------------------- DEAL ANIMATION --------------------
-function animateDeal(targetEl, card, delay) {
-  const cardEl = document.createElement('div');
-  cardEl.className = 'card fly';
-  cardEl.textContent = `${card.value}${card.suit}`;
-  deckEl.appendChild(cardEl);
-
-  setTimeout(() => {
-    cardEl.style.transform = `translate(${targetEl.offsetLeft - deckEl.offsetLeft}px, ${targetEl.offsetTop - deckEl.offsetTop}px) scale(1)`;
-  }, 50);
-
-  setTimeout(() => {
-    cardEl.remove();
-    renderHands();
-  }, delay);
-}
-
-// -------------------- GAME FLOW --------------------
+// -------------------- DEAL --------------------
 function dealHands() {
   createDeck();
   playerHand = [];
@@ -75,14 +61,18 @@ function dealHands() {
   let i = 0;
   const dealInterval = setInterval(() => {
     if (i < 5) {
-      const card = drawCard();
-      playerHand.push(card);
-      animateDeal(playerCardsEl, card, 500 + i * 200);
+      playerHand.push(drawCard());
+      renderHands(false);
       i++;
     } else {
       clearInterval(dealInterval);
     }
-  }, 300);
+  }, 400);
+
+  // Pre-deal dealer hand (hidden until showdown)
+  for (let j = 0; j < 5; j++) {
+    dealerHand.push(drawCard());
+  }
 }
 
 playerCardsEl.addEventListener('click', e => {
@@ -94,25 +84,37 @@ playerCardsEl.addEventListener('click', e => {
   } else {
     selectedIndices.push(index);
   }
-  renderHands();
+  renderHands(false);
 });
 
-confirmBtn.addEventListener('click', () => {
-  messageEl.textContent = 'Redrawing...';
-  setTimeout(() => {
-    selectedIndices.forEach(i => {
-      playerHand[i] = drawCard();
-    });
-    dealerHand = dealerOptimalRedraw();
-    renderHands();
-    const result = compareHands(playerHand, dealerHand);
-    messageEl.textContent = result;
-  }, 1000);
+// -------------------- SHOWDOWN --------------------
+showdownBtn.addEventListener('click', () => {
+  // Redraw selected cards for player
+  selectedIndices.forEach(i => {
+    playerHand[i] = drawCard();
+  });
+
+  // Dealer redraw optimally
+  dealerHand = dealerOptimalRedraw(dealerHand);
+
+  renderHands(true);
+
+  const result = compareHands(playerHand, dealerHand);
+  messageEl.textContent = result.text;
+
+  if (result.outcome === 'win') showOverlay(winOverlay);
+  else if (result.outcome === 'lose') showOverlay(loseOverlay);
+  else showOverlay(pushOverlay);
 });
+
+// -------------------- OVERLAYS --------------------
+function showOverlay(el) {
+  el.classList.add('active');
+  setTimeout(() => el.classList.remove('active'), 2500);
+}
 
 // -------------------- AI LOGIC --------------------
-function dealerOptimalRedraw() {
-  const original = dealerHand = [drawCard(), drawCard(), drawCard(), drawCard(), drawCard()];
+function dealerOptimalRedraw(original) {
   let bestEV = -1;
   let bestKeep = [];
 
@@ -142,14 +144,14 @@ function dealerOptimalRedraw() {
 // -------------------- HAND EVALUATION --------------------
 function evaluateHand(hand) {
   const counts = {};
-  const suits = {};
+  const suitsCount = {};
   hand.forEach(c => {
     counts[c.value] = (counts[c.value] || 0) + 1;
-    suits[c.suit] = (suits[c.suit] || 0) + 1;
+    suitsCount[c.suit] = (suitsCount[c.suit] || 0) + 1;
   });
 
   const valuesSorted = hand.map(c => values.indexOf(c.value)).sort((a,b) => a-b);
-  const isFlush = Object.values(suits).some(c => c === 5);
+  const isFlush = Object.values(suitsCount).some(c => c === 5);
   const isStraight = valuesSorted.every((v,i,a) => i === 0 || v === a[i-1]+1);
 
   if (isFlush && isStraight) return {rank: 8, name: 'Straight Flush'};
@@ -166,9 +168,9 @@ function evaluateHand(hand) {
 function compareHands(p1, p2) {
   const score1 = evaluateHand(p1);
   const score2 = evaluateHand(p2);
-  if (score1.rank > score2.rank) return `You win with ${score1.name}`;
-  if (score1.rank < score2.rank) return `Opponent wins with ${score2.name}`;
-  return `It's a tie with ${score1.name}`;
+  if (score1.rank > score2.rank) return {outcome: 'win', text: `You win with ${score1.name}`};
+  if (score1.rank < score2.rank) return {outcome: 'lose', text: `Opponent wins with ${score2.name}`};
+  return {outcome: 'push', text: `It's a tie with ${score1.name}`};
 }
 
 // -------------------- INIT --------------------

@@ -19,15 +19,21 @@
     <div id="player-hand" class="hand">
       <h2>Your Hand</h2>
       <div id="player-cards"></div>
-      <button id="confirm-btn">Confirm Discards</button>
     </div>
 
-    <!-- Deck Area -->
-    <div id="deck"></div>
+    <!-- Showdown Button -->
+    <div id="controls">
+      <button id="showdown-btn">SHOWDOWN</button>
+    </div>
 
     <!-- Message Area -->
     <div id="message"></div>
   </div>
+
+  <!-- Overlays -->
+  <div id="win-overlay" class="overlay win">YOU WIN!</div>
+  <div id="lose-overlay" class="overlay lose">YOU LOSE!</div>
+  <div id="push-overlay" class="overlay push">PUSH</div>
 
   <script src="script.js"></script>
 </body>
